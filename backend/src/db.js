@@ -23,6 +23,7 @@ const config = getConfig();
 
 export const pool = mysql.createPool({
   ...config,
+  allowPublicKeyRetrieval: process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL !== 'false',
   waitForConnections: true,
   connectionLimit: 10,
   dateStrings: false,
