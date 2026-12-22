@@ -19,21 +19,23 @@ const updated = computed(() =>
 
 <template>
   <article
-    class="group relative flex h-full flex-col rounded-2xl border border-slate-200/80 bg-white/80 p-5 shadow-sm backdrop-blur transition duration-200 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-lg hover:shadow-indigo-100"
+    class="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-neutral-950 p-5 transition duration-300 ease-out hover:-translate-y-1.5 hover:border-white/40 hover:shadow-[0_20px_50px_-15px_rgba(255,255,255,0.15)]"
   >
-    <div class="absolute inset-x-0 top-0 h-1 rounded-t-2xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 opacity-0 transition group-hover:opacity-100"></div>
+    <!-- White line that grows across the top on hover -->
+    <span class="absolute left-0 top-0 h-px w-0 bg-white transition-all duration-500 ease-out group-hover:w-full"></span>
 
-    <h3 class="mb-2 line-clamp-2 break-words text-lg font-semibold text-slate-900">{{ note.title }}</h3>
-    <p class="mb-4 line-clamp-5 flex-1 whitespace-pre-line break-words text-sm leading-relaxed text-slate-600">{{ note.content }}</p>
+    <h3 class="mb-2 line-clamp-2 break-words text-lg font-semibold text-white">{{ note.title }}</h3>
+    <p class="mb-4 line-clamp-5 flex-1 whitespace-pre-line break-words text-sm leading-relaxed text-neutral-400 transition-colors duration-300 group-hover:text-neutral-300">{{ note.content }}</p>
 
-    <div class="flex items-center justify-between border-t border-slate-100 pt-3">
-      <span class="text-xs text-slate-400" :title="`Created ${new Date(note.created_at).toLocaleString()}`">
+    <div class="flex items-center justify-between border-t border-white/10 pt-3">
+      <span class="text-xs text-neutral-500" :title="`Created ${new Date(note.created_at).toLocaleString()}`">
         {{ updated }}
       </span>
-      <div class="flex gap-1">
+      <!-- Buttons slide in on hover (always visible on touch screens) -->
+      <div class="flex gap-1 transition duration-300 sm:translate-x-2 sm:opacity-60 sm:group-hover:translate-x-0 sm:group-hover:opacity-100">
         <button
           type="button"
-          class="rounded-lg p-2 text-slate-500 transition hover:bg-indigo-50 hover:text-indigo-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+          class="rounded-lg p-2 text-neutral-400 transition duration-200 hover:rotate-[-8deg] hover:scale-110 hover:bg-white hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
           :aria-label="`Edit ${note.title}`"
           title="Edit"
           @click="emit('edit', note)"
@@ -42,7 +44,7 @@ const updated = computed(() =>
         </button>
         <button
           type="button"
-          class="rounded-lg p-2 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+          class="rounded-lg p-2 text-neutral-400 transition duration-200 hover:rotate-[8deg] hover:scale-110 hover:bg-white hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
           :aria-label="`Delete ${note.title}`"
           title="Delete"
           @click="emit('delete', note)"

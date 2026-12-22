@@ -21,11 +21,12 @@ const deleting = ref(false);
 
 const toast = ref(null);
 let toastTimer;
+let toastId = 0;
 
 // ----- Helpers -----
 function showToast(message, type = 'success') {
   clearTimeout(toastTimer);
-  toast.value = { message, type };
+  toast.value = { id: ++toastId, message, type };
   toastTimer = setTimeout(() => (toast.value = null), 3000);
 }
 
@@ -113,60 +114,94 @@ async function confirmDelete() {
 <template>
   <div class="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:px-8">
     <!-- Header -->
-    <header class="flex flex-col gap-6 py-8 sm:flex-row sm:items-end sm:justify-between sm:py-12">
+    <header class="flex flex-col gap-6 py-8 sm:flex-row sm:items-end sm:justify-between sm:py-14">
       <div>
-        <div class="mb-2 inline-flex items-center gap-2 rounded-full bg-white/70 px-3 py-1 text-xs font-medium text-indigo-700 shadow-sm ring-1 ring-indigo-100">
-          📂 Simple File Management System
+        <div
+          class="fade-up mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium tracking-wide text-neutral-300"
+          style="--delay: 0ms"
+        >
+          <span class="relative flex h-2 w-2">
+            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-60"></span>
+            <span class="relative inline-flex h-2 w-2 rounded-full bg-white"></span>
+          </span>
+          SIMPLE FILE MANAGEMENT SYSTEM
         </div>
-        <h1 class="bg-gradient-to-r from-indigo-700 via-violet-600 to-fuchsia-600 bg-clip-text text-4xl font-bold tracking-tight text-transparent sm:text-5xl">My Notes</h1>
-        <p class="mt-2 text-slate-500">
-          {{ noteCount }} {{ noteCount === 1 ? 'note' : 'notes' }}{{ search ? ` matching "${search}"` : '' }}
+        <h1 class="fade-up text-5xl font-bold tracking-tight sm:text-6xl" style="--delay: 100ms">
+          <span class="shine-text">My Notes</span><span class="cursor-blink ml-1 font-light text-white">_</span>
+        </h1>
+        <p class="fade-up mt-2 text-neutral-500" style="--delay: 200ms">
+          <Transition name="pop" mode="out-in">
+            <span :key="noteCount" class="inline-block tabular-nums text-white">{{ noteCount }}</span>
+          </Transition>
+          {{ noteCount === 1 ? 'note' : 'notes' }}{{ search ? ` matching "${search}"` : '' }}
         </p>
       </div>
       <button
         type="button"
-        class="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-3 font-semibold text-white shadow-lg shadow-indigo-200 transition hover:-translate-y-0.5 hover:brightness-110 active:scale-95"
+        class="fade-up group inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3 font-semibold text-black transition duration-300 hover:-translate-y-1 hover:shadow-[0_10px_40px_-8px_rgba(255,255,255,0.6)] active:scale-95"
+        style="--delay: 300ms"
         @click="openCreate"
       >
-        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14" /></svg>
+        <svg class="h-5 w-5 transition-transform duration-300 group-hover:rotate-90" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14" /></svg>
         New note
       </button>
     </header>
 
     <!-- Search -->
-    <div class="relative mb-8">
-      <svg class="pointer-events-none absolute left-4 z-10 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path stroke-linecap="round" d="m20 20-3.5-3.5" /></svg>
+    <div class="fade-up group relative mb-10" style="--delay: 400ms">
+      <svg class="pointer-events-none absolute left-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-neutral-500 transition-all duration-300 group-focus-within:scale-110 group-focus-within:text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path stroke-linecap="round" d="m20 20-3.5-3.5" /></svg>
       <input
         v-model="search"
         type="search"
         placeholder="Search notes by title or content..."
         aria-label="Search notes"
-        class="w-full rounded-2xl border border-slate-200 bg-white/80 py-3 pl-12 pr-4 shadow-sm outline-none backdrop-blur transition focus:border-indigo-300 focus:ring-4 focus:ring-indigo-100"
+        class="w-full rounded-2xl border border-white/15 bg-neutral-950 py-3.5 pl-12 pr-4 text-white placeholder-neutral-600 outline-none transition duration-300 focus:border-white focus:shadow-[0_0_0_4px_rgba(255,255,255,0.08)]"
       />
+      <!-- Loading bar under the search box -->
+      <div class="absolute inset-x-4 -bottom-px h-px overflow-hidden">
+        <div v-if="loading" class="skeleton h-px w-full"></div>
+      </div>
     </div>
 
     <!-- Loading skeletons -->
     <div v-if="loading && !notes.length" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      <div v-for="i in 6" :key="i" class="h-48 animate-pulse rounded-2xl bg-white/70 ring-1 ring-slate-200"></div>
+      <div v-for="i in 6" :key="i" class="skeleton h-48 rounded-2xl border border-white/5"></div>
     </div>
 
     <!-- Error -->
-    <div v-else-if="loadError" class="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center">
-      <p class="mb-4 font-medium text-rose-700">⚠️ {{ loadError }}</p>
-      <button type="button" class="rounded-xl bg-rose-600 px-4 py-2 font-medium text-white hover:bg-rose-700" @click="loadNotes">Try again</button>
+    <div v-else-if="loadError" class="fade-up rounded-2xl border border-white/20 bg-neutral-950 p-8 text-center">
+      <p class="mb-4 font-medium text-white">⚠ {{ loadError }}</p>
+      <button type="button" class="rounded-xl bg-white px-4 py-2 font-semibold text-black transition hover:-translate-y-0.5 active:scale-95" @click="loadNotes">Try again</button>
     </div>
 
     <!-- Empty state -->
-    <div v-else-if="!notes.length" class="rounded-3xl border-2 border-dashed border-slate-200 bg-white/50 px-6 py-16 text-center">
-      <div class="mb-4 text-5xl">{{ search ? '🔍' : '📝' }}</div>
-      <h2 class="mb-2 text-xl font-semibold text-slate-800">{{ search ? 'No matching notes' : 'No notes yet' }}</h2>
-      <p class="mb-6 text-slate-500">{{ search ? 'Try a different search term.' : 'Create your first note to get started.' }}</p>
-      <button v-if="!search" type="button" class="rounded-xl bg-indigo-600 px-5 py-2.5 font-medium text-white shadow-md shadow-indigo-200 hover:bg-indigo-700" @click="openCreate">Create a note</button>
+    <div v-else-if="!notes.length" class="fade-up rounded-3xl border border-dashed border-white/15 px-6 py-20 text-center">
+      <div class="float mb-5 inline-flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-white/5 text-white">
+        <svg v-if="search" class="h-8 w-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path stroke-linecap="round" d="m20 20-3.5-3.5" /></svg>
+        <svg v-else class="h-8 w-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4M16.862 3.487a2.1 2.1 0 1 1 2.97 2.97L11 15.3l-4 1 1-4 8.862-8.813Z" /></svg>
+      </div>
+      <h2 class="mb-2 text-xl font-semibold text-white">{{ search ? 'No matching notes' : 'No notes yet' }}</h2>
+      <p class="mb-6 text-neutral-500">{{ search ? 'Try a different search term.' : 'Create your first note to get started.' }}</p>
+      <button
+        v-if="!search"
+        type="button"
+        class="rounded-xl bg-white px-5 py-2.5 font-semibold text-black transition duration-300 hover:-translate-y-1 hover:shadow-[0_10px_40px_-8px_rgba(255,255,255,0.6)] active:scale-95"
+        @click="openCreate"
+      >
+        Create a note
+      </button>
     </div>
 
-    <!-- Notes grid -->
-    <TransitionGroup v-else name="list" tag="div" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      <NoteCard v-for="note in notes" :key="note.id" :note="note" @edit="openEdit" @delete="askDelete" />
+    <!-- Notes grid (cards animate in one after another) -->
+    <TransitionGroup v-else name="list" tag="div" appear class="relative grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <NoteCard
+        v-for="(note, index) in notes"
+        :key="note.id"
+        :note="note"
+        :style="{ '--i': Math.min(index, 12) }"
+        @edit="openEdit"
+        @delete="askDelete"
+      />
     </TransitionGroup>
 
     <!-- Modals -->
@@ -181,15 +216,17 @@ async function confirmDelete() {
       @confirm="confirmDelete"
     />
 
-    <!-- Toast -->
+    <!-- Toast with a shrinking progress bar -->
     <Transition name="toast">
       <div
         v-if="toast"
+        :key="toast.id"
         role="status"
-        class="fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 rounded-xl px-5 py-3 font-medium text-white shadow-xl"
-        :class="toast.type === 'error' ? 'bg-rose-600' : 'bg-slate-900'"
+        class="fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 overflow-hidden rounded-xl border px-5 py-3 font-medium shadow-2xl"
+        :class="toast.type === 'error' ? 'border-white bg-black text-white' : 'border-white/20 bg-white text-black'"
       >
-        {{ toast.type === 'error' ? '⚠️' : '✅' }} {{ toast.message }}
+        {{ toast.type === 'error' ? '⚠' : '✓' }} {{ toast.message }}
+        <span class="toast-bar absolute inset-x-0 bottom-0 h-0.5" :class="toast.type === 'error' ? 'bg-white' : 'bg-black'"></span>
       </div>
     </Transition>
   </div>

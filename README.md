@@ -7,7 +7,7 @@ A full-stack web app for managing text notes with full **CRUD** (Create, Read, U
 - **Database:** MySQL
 - **Bonus:** Dockerfile + docker-compose
 
-🔗 **Live demo:** _<paste your deployed URL here>_
+🔗 **Live demo:** https://notes-app-production-087c1776.up.railway.app
 
 ---
 
@@ -21,7 +21,7 @@ A full-stack web app for managing text notes with full **CRUD** (Create, Read, U
 - ✅ Validation on both frontend and backend (required fields, max lengths)
 - ⏳ Loading skeletons, empty state, error state with retry, and toast messages
 - 📱 Fully responsive (mobile, tablet, desktop), keyboard-friendly (Esc closes dialogs)
-- 🎨 Modern UI: gradients, soft shadows, hover effects and smooth transitions
+- 🎨 Black & white UI with staggered card animations, hover effects, animated modals and toasts (respects "reduce motion")
 
 ---
 
@@ -161,6 +161,18 @@ I used AI (Claude) as a coding assistant for boilerplate and UI ideas, then revi
 - **AI output:** Card grid with gradient accents, modal and dialog components, Vue `<Transition>` animations.
 - **What I changed / verified:** I tested the flows in a browser (create, edit, delete, search, mobile width). The search icon was hidden behind the input's background, so I added `z-10` to it. I also set the delete dialog to focus **Cancel** first so a stray Enter key doesn't delete a note.
 - **Why:** Small visual bug fix, plus a safer default for a destructive action.
+
+### 4. Debugging the deployment
+- **Problem:** The app worked locally but showed "Application failed to respond" on Railway.
+- **What I did:** Read the Railway deploy logs and found `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`. MySQL 8 uses `caching_sha2_password`, and the latest `mysql2` driver blocks fetching the server's public key over a non-TLS connection by default.
+- **Fix:** Added `allowPublicKeyRetrieval` to the connection pool (configurable with an env variable). This is safe here because the app and database talk over Railway's private network.
+- **Why:** It showed me that AI-generated code still needs testing in the real environment, and that logs are the fastest way to find the cause.
+
+### 5. Black & white redesign
+- **Prompt:** "Change the UI to black and white and add more animation."
+- **AI output:** A dark monochrome theme with staggered card entrances, hover lifts, animated modals, a shaking form on errors and toasts with a progress bar.
+- **What I changed / verified:** Tested every flow in the browser. The toast animation first used `transform: translate(-50%, ...)`, which clashed with Tailwind v4's separate `translate` property and pushed the toast off-centre, so I changed it to only animate the Y axis. I also added a `prefers-reduced-motion` rule so the animations switch off for users who ask for less motion.
+- **Why:** A consistent monochrome look keeps the focus on the content, and accessibility matters as much as visual polish.
 
 > _Add your own notes here: anything you changed, tested or learned while running the project yourself._
 
